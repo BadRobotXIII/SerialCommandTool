@@ -9,11 +9,32 @@ namespace SerialCommandTool {
 		string[] _patterns = { "*.txt", "*.config", "*.cnfg", "*.ini" };
 		string[] _configExtensions = { ".txt", ".config", ".cnfg", ".ini" };
 		string[] _ports;
+		PortSettings _portSettings;
+
+		private struct PortSettings {
+			public int BaudRate { get; set; }
+			public Parity Parity { get; set; }
+			public int DataBits { get; set; }
+			public StopBits StopBits { get; set; }
+
+			public PortSettings(int baudRate, Parity parity, int dataBits, StopBits stopBits) {
+				BaudRate = baudRate;
+				Parity = parity;
+				DataBits = dataBits;
+				StopBits = stopBits;
+			}
+		}
 
 		public Form1() {
 			InitializeComponent();
 			LoadConfigs();
 			LoadPorts();
+			_portSettings = new PortSettings(9600, Parity.None, 8, StopBits.One);
+			comboBaud.SelectedIndex = 1;
+			comboParity.SelectedIndex = 0;
+			comboDataBits.SelectedIndex = 4;
+			comboStopBits.SelectedIndex = 1;
+
 		}
 
 		private void LoadConfigs() {
@@ -84,6 +105,7 @@ namespace SerialCommandTool {
 			if (string.IsNullOrWhiteSpace(_fileContents)) {
 				MessageBox.Show("Load a command file first.", "Missing File",
 					MessageBoxButtons.OK, MessageBoxIcon.Warning);
+					btnSend.Enabled = true;
 				return;
 			}
 
@@ -185,10 +207,10 @@ namespace SerialCommandTool {
 				}
 			}
 
-			int baudRate = 9600;
-			Parity parity = Parity.None;
-			int dataBits = 8;
-			StopBits stopBits = StopBits.One;
+			int baudRate = _portSettings.BaudRate;
+			Parity parity = _portSettings.Parity;
+			int dataBits = _portSettings.DataBits;
+			StopBits stopBits = _portSettings.StopBits;
 
 			try {
 				using (var port = new SerialPort(portName, baudRate, parity, dataBits, stopBits)) {
@@ -222,6 +244,21 @@ namespace SerialCommandTool {
 					MessageBoxButtons.OK, MessageBoxIcon.Error);
 			}
 			return portName;
+		}
+
+		private void comboSettings_SelectedIndexChanged(object sender, EventArgs e) {
+			if (comboBaud.SelectedItem != null) {
+				_portSettings.BaudRate = int.Parse(comboBaud.SelectedItem.ToString());
+			}
+			if (comboParity.SelectedItem != null) {
+				_portSettings.Parity = (Parity)Enum.Parse(typeof(Parity), comboParity.SelectedItem.ToString());
+			}
+			if (comboDataBits.SelectedItem != null) {
+				_portSettings.DataBits = int.Parse(comboDataBits.SelectedItem.ToString());
+			}
+			if (comboStopBits.SelectedItem != null) {
+				_portSettings.StopBits = (StopBits)Enum.Parse(typeof(StopBits), comboStopBits.SelectedIndex.ToString());
+			}
 		}
 	}
 }
